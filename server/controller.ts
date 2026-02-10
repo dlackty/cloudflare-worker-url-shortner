@@ -1,7 +1,7 @@
 import service from './service'
 import jwt from "@tsndr/cloudflare-worker-jwt"
 import { Resp, assert, code, tokenReader, searchParams } from "./utils"
-import { LoginRequestParams, SaveUrlRequestParams } from "../types/request"
+import { LoginRequestParams, SaveUrlRequestParams, UpdateUrlRequestParams } from "../types/request"
 
 let env: Env
 
@@ -34,6 +34,11 @@ const handle = async (path: string, request: Request, ctx: ExecutionContext): Pr
     if (method == "POST") {
       const params = await request.json<SaveUrlRequestParams>()
       const key = await service.saveUrl(role, params)
+      return Resp.json({key})
+    }
+    if (method == "PUT") {
+      const params = await request.json<UpdateUrlRequestParams>()
+      const key = await service.updateUrl(role, params)
       return Resp.json({key})
     }
     if (method == 'DELETE') {

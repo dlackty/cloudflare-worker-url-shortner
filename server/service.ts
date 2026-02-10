@@ -79,10 +79,31 @@ const listUrls = async (role: string, pn:number = 1, ps:number = 20) => {
   }
 }
 
+const updateUrl = async (role: string, params: any) => {
+  const { key, url, expireDay, options } = params
+  assert(key, code.DELETE_NO_KEY)
+  assert(role == 'admin', code.DELETE_KEY_NEED_ADMIN)
+  
+  const existing = await kv.get(key)
+  assert(existing, code.SAVE_KEY_EXSITS)
+  
+  const [saveTime, oldExpireTime, oldUrl, oldOptionsJson] = existing.split('|', 4)
+  const newUrl = url || oldUrl
+  const newExpireDay = expireDay !== undefined ? expireDay : (Number(oldExpireTime) === -1 ? 0 : Math.ceil((Number(oldExpireTime) - Date.now()) / (24 * 60 * 60 * 1000)))
+  const newOptions = options || (oldOptionsJson ? JSON.parse(oldOptionsJson) : null)
+  
+  const expireSeconds = newExpireDay * 24 * 60 * 60
+  const expireTime = newExpireDay <= 0 ? -1 : Date.now() + expireSeconds * 1000
+  const value = [saveTime, expireTime, newUrl.replace('|','%7C'), stringfyOptions(newOptions)].join('|')
+  
+  await kv.put(key, value, env.KEY_REMOVE && newExpireDay > 0 ? { expirationTtl: expireSeconds } : undefined)
+  return key
+}
+
 const deleteUrl = async (role: string, key: string | null) => {
   assert(key, code.DELETE_NO_KEY)
   assert(role == 'admin', code.DELETE_KEY_NEED_ADMIN)
   await kv.delete(key!)
 }
 
-export default { use, getUrl, saveUrl, listUrls, deleteUrl }
+export default { use, getUrl, saveUrl, updateUrl, listUrls, deleteUrl }
